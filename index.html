@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronómetro Simples</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .timer-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Cabeçalho -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-xl font-semibold tracking-tight">Cronómetro</h1>
+        </div>
+
+        <!-- Ecrã do Tempo -->
+        <div class="p-8 text-center">
+            <div id="display" class="timer-font text-6xl font-bold text-slate-800 mb-2">
+                00:00:00<span class="text-3xl text-indigo-500">.00</span>
+            </div>
+            <p class="text-slate-400 text-sm uppercase tracking-widest font-medium">Tempo Decorrido</p>
+        </div>
+
+        <!-- Controlos -->
+        <div class="px-8 pb-8 flex flex-col gap-4">
+            <div class="flex justify-center gap-4">
+                <button id="startBtn" onclick="startTimer()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-2xl transition-all active:scale-95 shadow-lg shadow-indigo-200">
+                    Iniciar
+                </button>
+                <button id="pauseBtn" onclick="pauseTimer()" class="hidden flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-4 px-6 rounded-2xl transition-all active:scale-95 shadow-lg shadow-amber-100">
+                    Pausar
+                </button>
+                <button id="lapBtn" onclick="recordLap()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-6 rounded-2xl transition-all active:scale-95">
+                    Volta
+                </button>
+            </div>
+            
+            <button id="resetBtn" onclick="resetTimer()" class="w-full text-slate-400 hover:text-rose-500 font-medium py-2 transition-colors">
+                Reiniciar Cronómetro
+            </button>
+        </div>
+
+        <!-- Lista de Voltas -->
+        <div id="lapsContainer" class="border-t border-slate-100 max-h-48 overflow-y-auto hidden">
+            <div class="p-4">
+                <h2 class="text-xs font-bold text-slate-400 uppercase mb-3 px-2">Histórico de Voltas</h2>
+                <ul id="lapsList" class="space-y-2">
+                    <!-- As voltas aparecerão aqui -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let startTime;
+        let elapsedTime = 0;
+        let timerInterval;
+        let laps = [];
+
+        const display = document.getElementById('display');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const lapsContainer = document.getElementById('lapsContainer');
+        const lapsList = document.getElementById('lapsList');
+
+        function timeToString(time) {
+            let diffInHrs = time / 3600000;
+            let hh = Math.floor(diffInHrs);
+
+            let diffInMin = (diffInHrs - hh) * 60;
+            let mm = Math.floor(diffInMin);
+
+            let diffInSec = (diffInMin - mm) * 60;
+            let ss = Math.floor(diffInSec);
+
+            let diffInMs = (diffInSec - ss) * 100;
+            let ms = Math.floor(diffInMs);
+
+            let formattedHH = hh.toString().padStart(2, "0");
+            let formattedMM = mm.toString().padStart(2, "0");
+            let formattedSS = ss.toString().padStart(2, "0");
+            let formattedMS = ms.toString().padStart(2, "0");
+
+            return `${formattedHH}:${formattedMM}:${formattedSS}<span class="text-3xl text-indigo-500">.${formattedMS}</span>`;
+        }
+
+        function print(txt) {
+            display.innerHTML = txt;
+        }
+
+        function startTimer() {
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(function printTime() {
+                elapsedTime = Date.now() - startTime;
+                print(timeToString(elapsedTime));
+            }, 10);
+            
+            showButton("PAUSE");
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            showButton("START");
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            print("00:00:00<span class='text-3xl text-indigo-500'>.00</span>");
+            elapsedTime = 0;
+            laps = [];
+            lapsList.innerHTML = "";
+            lapsContainer.classList.add('hidden');
+            showButton("START");
+        }
+
+        function recordLap() {
+            if (elapsedTime === 0) return;
+            
+            lapsContainer.classList.remove('hidden');
+            const lapTime = elapsedTime;
+            laps.unshift(lapTime);
+            
+            const li = document.createElement('li');
+            li.className = "flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100 animate-slide-down";
+            li.innerHTML = `
+                <span class="text-slate-400 font-bold text-sm">Volta ${laps.length}</span>
+                <span class="timer-font font-semibold text-slate-700">${timeToString(lapTime)}</span>
+            `;
+            
+            lapsList.insertBefore(li, lapsList.firstChild);
+        }
+
+        function showButton(buttonKey) {
+            if (buttonKey === "PAUSE") {
+                startBtn.classList.add('hidden');
+                pauseBtn.classList.remove('hidden');
+            } else {
+                startBtn.classList.remove('hidden');
+                pauseBtn.classList.add('hidden');
+            }
+        }
+    </script>
+
+    <style>
+        @keyframes slide-down {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-down {
+            animation: slide-down 0.3s ease-out forwards;
+        }
+    </style>
+</body>
+</html>
